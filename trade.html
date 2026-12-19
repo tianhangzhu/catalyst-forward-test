@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--mut:#6b6a65;--line:#e4e1d9;--ours:#c2541b}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--mut:#a09e97;--line:#33322e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}.mut{color:var(--mut);font-size:.9em}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}pre{white-space:pre-wrap;word-break:break-word;font-size:.85em}
+code{word-break:break-all;font-size:.8em}</style></head><body><main>
+<p><a href="index.html">← all trades</a></p><div id="t">Loading…</div>
+<script>
+const id=(new URLSearchParams(location.search).get('id')||'').toLowerCase().replace(/[^0-9a-f]/g,'');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P=x=>{if(typeof x!=='string')return x||{};try{return JSON.parse(x)}catch(e){return {}}};
+const pct=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+const el=document.getElementById('t');
+if(!id){el.textContent='No trade selected.'}else
+Promise.all([fetch('trades/'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('marks.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([t,M])=>{
+ const cat=P(t.reasoning.catalysts),fc=P(t.reasoning.forecasts),pos=P(t.reasoning.position);
+ const F={};(fc.forecasts||[]).forEach(f=>F[f.id]=f);const MV={};(pos.catalysts||[]).forEach(c=>MV[c.id]=c);
+ const mk=M?(M.trades||[]).find(x=>x.trade_id===t.trade_id):null;
+ let h='<h1>'+esc(t.ticker)+' · '+esc(t.side)+' '+(Math.abs(t.weight)*100).toFixed(1)+'% of the book</h1>';
+ h+='<p class="mut">Decided '+esc(t.decision_time)+', before the outcome was known. Forecaster: '+esc(t.forecaster)+'.</p>';
+ h+='<div class="card"><b>Analyst expected return vs the sector basket:</b> '+pct(pos.expected_return_vs_sector||0)+' over the analyst&#39;s 91-day view';
+ if(mk&&mk.entry_date)h+='<br><b>Entry:</b> '+esc(mk.entry_date)+' close $'+mk.entry_close+' · <b>'+(mk.status==='closed'?'Exit':'Latest mark')+':</b> '+esc(mk.mark_date)+' $'+mk.mark_close+'<br><b>Stock return:</b> '+pct(mk.ret)+' · <b>vs the basket:</b> '+pct(mk.ret_vs_basket)+' ('+(mk.right_side?'right side so far':'wrong side so far')+')';
+ else h+='<br><span class="mut">Entry: the first close after the decision; marks appear here once priced.</span>';
+ h+='</div><h2>The events behind it</h2>';
+ (cat.catalysts||[]).forEach(c=>{const f=F[c.id]||{},m=MV[c.id]||{};
+  h+='<div class="card"><b>'+esc(c.variable)+'</b><div class="mut">settles by '+esc(c.resolve_by)+' · '+esc(c.resolution_rule)+'</div>';
+  h+='<p><b>Why it matters:</b> '+esc(c.why_it_matters)+'</p>';
+  h+='<p><b>Forecast:</b> '+esc(JSON.stringify(f.distribution||f.resolved||'no view'))+'<br><span class="mut">'+esc(f.reasoning)+'</span></p>';
+  h+='<p><b>What the market expects:</b> '+esc(m.market_expects)+'<br><b>Move vs sector by outcome:</b> '+esc(JSON.stringify(m.moves||{}))+'</p></div>'});
+ h+='<h2>Analyst write-up</h2><div class="card"><pre>'+esc(t.reasoning.pitch)+'</pre></div>';
+ h+='<h2>Proof it was fixed in advance</h2><p class="mut">Trade ID = SHA-256 of the text <code>ticker|side|weight|decision_time|reasoning_sha256</code>, with side as LONG or SHORT, weight with 4 decimals (e.g. -0.1066) and decision_time as written above. reasoning_sha256 = SHA-256 of the file&#39;s <code>reasoning</code> object as Python json.dumps(reasoning, sort_keys=True). The site&#39;s public git history shows the date each trade file was first posted. <a href="trades/'+id+'.json">Raw trade file</a>.</p><p><code>'+esc(t.trade_id)+'</code></p><p class="mut">reasoning_sha256: <code>'+esc(t.reasoning_sha256)+'</code></p>';
+ el.innerHTML=h}).catch(()=>{el.textContent='Trade not found.'});
+</script></main></body></html>
