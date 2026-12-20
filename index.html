@@ -1,91 +1,386 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Catalyst forward test</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalyst AI — every trade, every reason</title>
+<meta name="description" content="An AI stock-catalyst system, back-tested on two windows of 2026. Every position with its full reasoning, every forecast next to what really happened.">
 <style>
-:root{--bg:#fbfaf7;--fg:#1d1d1b;--mut:#6b6a65;--line:#e4e1d9;--ours:#c2541b;--peer:#8a8f99;--base:#3a6ea5}
-@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--mut:#a09e97;--line:#33322e;--peer:#7d828c}}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:20px 16px 60px}a{color:inherit}
-h1{font-size:1.55em;line-height:1.2;margin:.3em 0}h2{font-size:1.2em;margin:1.8em 0 .4em}
-.mut{color:var(--mut);font-size:.9em}.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
-.big{font-size:2em;font-weight:700;color:var(--ours)}svg{width:100%;height:auto;display:block}
-.lg{padding:8px 0;border-bottom:1px solid var(--line)}.lg .nm{font-size:.95em;display:flex;justify-content:space-between;gap:8px}.lg .nums{display:flex;gap:12px;font-size:.9em;color:var(--mut);flex-wrap:wrap}
-.bar{height:8px;border-radius:4px;background:var(--peer);margin:4px 0}
-.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.95em}
-.tabs button{font:inherit;padding:6px 12px;border:1px solid var(--line);background:none;color:var(--fg);border-radius:8px;margin-right:6px}
-.tabs button.on{background:var(--fg);color:var(--bg)}ul{padding-left:1.1em}
-</style></head><body><main>
-<p class="mut">Catalyst-driven stock picking · public forward test</p>
-<h1>An AI system that trades around company events, tested in public</h1>
-<p>For each stock the system lists the upcoming events that matter (an earnings number, a product launch, a regulatory decision), forecasts how each will turn out, and turns that into a long or short position against the stock's sector. From now on every trade is posted here <b>before</b> its result is known, with its full reasoning.</p>
+:root{--bg:#f7f6f2;--card:#fff;--fg:#1c1c1a;--mut:#6a6963;--line:#e5e2da;--acc:#c2541b;--acc2:#fbe9df;--long:#15803d;--short:#b91c1c;--peer:#a3a7ae;--chip:#efede7;--base:#5b6270}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1d1d1b;--fg:#ecebe6;--mut:#a3a19a;--line:#34332f;--acc2:#3a2419;--peer:#61656c;--chip:#2a2a27;--base:#6b7280}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
+.brand span{color:var(--acc)}
+.search{flex:1;min-width:180px;position:relative}
+.search input{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
+.sugg{position:absolute;left:0;right:0;top:44px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:340px;overflow:auto;display:none}
+.sugg>div{padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sugg>div:hover,.sugg>div.on{background:var(--chip)}
+.sugg .wb{font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:3px 8px;margin-left:4px;background:var(--card)}
+.sugg .wb:hover{border-color:var(--acc);color:var(--acc)}
+nav.tabs{max-width:1040px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{font:inherit;font-weight:600;border:0;background:none;color:var(--mut);padding:10px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button.on{color:var(--fg);border-color:var(--acc)}
+main{max-width:1040px;margin:0 auto;padding:16px 16px 80px}
+h1{font-size:26px;line-height:1.2;margin:6px 0 4px;letter-spacing:-.01em}
+h2{font-size:19px;margin:28px 0 8px}
+h3{font-size:16px;margin:0 0 6px}
+.mut{color:var(--mut)}.small{font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.grid{display:grid;gap:10px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g2{grid-template-columns:1fr}
+@media (min-width:680px){.g2{grid-template-columns:1fr 1fr}}
+.kpi .v{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.kpi .l{font-size:13px;color:var(--mut)}
+.pos{color:var(--long)}.neg{color:var(--short)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.chips{flex-wrap:wrap;overflow:visible}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.chip.on .dot{box-shadow:0 0 0 2px #fff}
+.grp{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;align-self:center;padding:0 2px 0 6px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+th{font-size:12.5px;color:var(--mut);font-weight:600}
+tr.sel td{background:var(--acc2)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--chip)}
+.tablewrap{overflow-x:auto}
+.hint{display:none;font-size:12.5px;color:var(--mut);margin-top:6px}
+@media (max-width:679px){.hint{display:block}}
+svg{display:block;width:100%;height:auto}
+.wl{font-size:12px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;text-decoration:none;margin-left:2px}
+.hb{display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:4px 10px;align-items:center;font-size:14px}
+.hb .nm{text-align:right;line-height:1.2}
+.hb .bars{position:relative}
+.hb .row{display:flex;align-items:center;height:15px;position:relative}
+.hb .row i{position:absolute;height:11px;border-radius:2px}
+.hb .row b{position:absolute;font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}
+.hb .zero{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.stocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px;cursor:pointer;transition:transform .08s;display:flex;flex-direction:column}
+.sc:hover{transform:translateY(-1px);border-color:var(--acc)}
+.sc .t{font-weight:800}.sc .s{font-size:12px;color:var(--mut)}
+.sc .side{font-size:13px;font-weight:700;margin-top:auto;padding-top:4px}
+.bar{height:6px;border-radius:3px;background:var(--chip);margin-top:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+.more{font:inherit;font-weight:700;width:100%;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);cursor:pointer}
+/* stock panel */
+#panel{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:none}
+#panel .sheet{position:absolute;right:0;top:0;bottom:0;width:min(820px,100%);background:var(--bg);overflow-y:auto;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+#panel .ph{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;z-index:2}
+#panel .pb{padding:12px 16px 60px}
+.x{float:right;font:inherit;font-size:14px;font-weight:700;min-width:44px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);cursor:pointer;margin-left:8px}
+.wsw{display:inline-flex;gap:4px;margin-left:6px;vertical-align:3px}
+.wsw button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--card);color:var(--mut);cursor:pointer}
+.wsw button.on{border-color:var(--acc);color:var(--acc)}
+.decision{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.decision .card{margin:0}
+.cat{border-left:4px solid var(--acc)}
+.cat .q{font-weight:700}
+.rule{font-size:13.5px;color:var(--mut);margin-top:2px}
+.lab{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--mut);margin-top:10px}
+.why{white-space:pre-wrap}
+.moves{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.moves span{font-size:13px;background:var(--chip);border-radius:8px;padding:3px 8px}
+.moves span.hit{outline:2px solid var(--acc)}
+.verdict{margin-top:6px;font-weight:600}.verdict.ok{color:var(--long)}.verdict.miss{color:var(--short)}
+.happened{background:var(--acc2);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14.5px}
+.s3{white-space:pre-wrap;font-size:14.5px;line-height:1.6}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.pill.l{background:#dcfce7;color:#166534}.pill.s{background:#fee2e2;color:#991b1b}.pill.f{background:var(--chip);color:var(--mut)}
+@media (prefers-color-scheme:dark){.pill.l{background:#14381f;color:#86efac}.pill.s{background:#3f1515;color:#fca5a5}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:6px;vertical-align:2px;margin-right:5px;border-radius:2px}
+.callout{border-left:4px solid var(--acc);background:var(--acc2);border-radius:10px;padding:10px 14px;margin:12px 0}
+.cta{display:block;text-decoration:none;border:2px solid var(--acc);background:var(--card);border-radius:14px;padding:14px 16px;margin:14px 0}
+.cta b{color:var(--acc)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:8px 0}
+.flow span{background:var(--chip);border-radius:8px;padding:4px 9px}
+.flow em{font-style:normal;color:var(--mut)}
+footer{max-width:1040px;margin:0 auto;padding:20px 16px 40px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <a class="brand" href="#ov">Catalyst<span>AI</span></a>
+    <div class="search"><input id="q" type="search" placeholder="Search a ticker (e.g. MET, GD, BA)" autocomplete="off" aria-label="Search ticker"><div class="sugg" id="sugg"></div></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-v="ov">Overview</button>
+    <button data-v="w1">Window 1 · Jul–Oct 2026</button>
+    <button data-v="w2">Window 2 · Sep–Dec 2026</button>
+    <button data-v="fwd">Forward test · starting soon</button>
+    <button data-v="how">How it works</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div id="panel"><div class="sheet"><div class="ph" id="ph"></div><div class="pb" id="pb"></div></div></div>
+<footer>Paper portfolio for research. Not investment advice. Returns are before trading costs and short-borrow fees. The two windows are back-tests: every decision was made with information available on the start date only; outcomes and returns come afterwards.</footer>
+<script>
+const SECT={ins:'Insurance',bank:'Banks',mach:'Machinery',aero:'Aerospace & Defense',hosp:'Hospitality',eutil:'Utilities',reit:'REITs',chem:'Chemicals'};
+const COL={ours:'#c2541b',base:'#3a6ea5',frontier:'#8a8f99'};
+const GRP={ours:'Our trained models',base:'Before training',frontier:'Frontier models'};
+const FL=0.05;const PAGE=24;
+const S={view:'ov',model:'our-trained-model-a',ov:null,stocks:{},cache:{},sort:'abs',sector:'all',side:'all',limit:PAGE};
+const $=s=>document.querySelector(s);
+const pct=(x,d=1)=>x==null?'—':(x>0?'+':'')+x.toFixed(d)+'%';
+const bps2pct=x=>x==null?'—':(x>0?'+':'')+(x/100).toFixed(2)+'%';
+const cls=x=>x==null||x===0?'':(x>0?'pos':'neg');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/^#{1,4}\s*/gm,'');
+const tidySrc=s=>String(s??'').replace(/\s*\|\s*/g,' · ').replace(/(\s·)+\s*$/,'');
+async function J(u){if(S.cache[u])return S.cache[u];const r=await fetch(u);if(!r.ok)throw new Error(u);const j=await r.json();S.cache[u]=j;return j}
+const GO={ours:0,base:1,frontier:2};
+function sortedModels(W,keep){return Object.entries(W.models).filter(([k])=>!keep||keep(k)).sort((a,b)=>GO[a[1].group]-GO[b[1].group]||((b[1].idio_bps??-1e9)-(a[1].idio_bps??-1e9))||a[1].name.localeCompare(b[1].name))}
+function chipRow(list,on,extra){let h='',g=null;for(const [k,v] of list){if(v.group!=g){g=v.group;h+=`<span class="grp">${GRP[g]}</span>`}h+=`<button class="chip ${k==on?'on':''}" data-m="${k}"><span class="dot" style="background:${COL[v.group]}"></span>${esc(v.name)}${extra?extra(k):''}</button>`}return h}
+function centerOn(el){}
 
-<div class="card"><div class="mut">Back-test of the existing system · two 13-week windows in 2026 · 320 US stocks in 8 sectors</div>
-<div class="big" id="head"></div><div id="headtxt"></div></div>
+/* ---------- charts ---------- */
+function lineChart(series,{days,height=230,title=''}={}){
+  const hs=series.find(s=>s.hl);const note=(hs&&!(hs.vals&&hs.vals.length))?`<div class="small" style="color:var(--acc)">${esc(hs.name)}: no curve released for this window (run after the release). Grey = the other models.</div>`:'';
+  const W=innerWidth<680?Math.max(300,innerWidth-64):470,H=Math.round(W*.5),L=42,R=8,T=10,B=22;
+  let all=[];series.forEach(s=>s.vals&&s.vals.forEach(v=>v!=null&&all.push(v)));
+  if(!all.length)return '<div class="mut small">No curve released for this model in this window.</div>';
+  let lo=Math.min(0,...all),hi=Math.max(0,...all);const pad=(hi-lo)*.06||10;lo-=pad;hi+=pad;
+  const n=Math.max(...series.map(s=>s.vals?s.vals.length:0));
+  const x=i=>L+(W-L-R)*i/Math.max(1,n-1),y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
+  let g='';const step=niceStep((hi-lo)/4);
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${Math.abs(v)<1e-9?'stroke-width="1.6"':''}/><text x="${L-5}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--mut)">${(v/100).toFixed(1)}%</text>`}
+  if(days&&days.length){[0,Math.floor((days.length-1)/2),days.length-1].forEach(i=>{g+=`<text x="${x(i)}" y="${H-5}" font-size="11" text-anchor="${i==0?'start':i==days.length-1?'end':'middle'}" fill="var(--mut)">${days[i].slice(5)}</text>`})}
+  const ord=[...series].sort((a,b)=>(a.hl?1:0)-(b.hl?1:0));
+  for(const s of ord){if(!s.vals)continue;const d=s.vals.map((v,i)=>v==null?'':`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width||1.1}" opacity="${s.hl?1:.45}" stroke-linejoin="round"><title>${esc(s.name)}</title></path>`;
+    if(s.hl){const i=s.vals.length-1;g+=`<circle cx="${x(i)}" cy="${y(s.vals[i])}" r="3.5" fill="${s.color}"/>`}}
+  return note+`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${g}</svg>`;
+}
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r||1)));const m=r/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
+function scenBar(sc){if(!sc)return'';const k=['bear','base','bull'],c={bear:'var(--short)',base:'var(--base)',bull:'var(--long)'};
+  return '<div style="display:flex;border-radius:8px;overflow:hidden">'+k.filter(n=>sc[n]&&sc[n].p>0).map(n=>`<div style="flex:${sc[n].p};background:${c[n]};color:#fff;padding:6px 4px;text-align:center;min-width:${sc[n].p>=.12?64:40}px"><div style="font-size:13px;font-weight:700">${n} ${Math.round(sc[n].p*100)}%</div><div style="font-size:13px">${pct(sc[n].ret*100)}</div></div>`).join('')+'</div>'}
 
-<h2>1 · Stock-specific return, day by day</h2>
-<p class="mut">Cumulative return of the long-short book against an equal-weight basket of the same sector's stocks, after removing what 20 market, industry and style factors explain (basis points of the book, average of 6 repeats). Positions were set once at the start of the window and held 13 weeks.</p>
-<div class="tabs"><button id="b1" class="on">Jul–Oct</button><button id="b2">Sep–Dec</button></div>
-<div id="chart"></div><p class="mut" id="benchtxt"></p>
+/* ---------- routing ---------- */
+function go(h){location.hash=h}
+window.addEventListener('hashchange',route);
+async function route(){
+  const [v,t,m]=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
+  S.view=['ov','w1','w2','fwd','how'].includes(v)?v:'ov';
+  if(m&&S.ov&&S.ov.models[m])S.model=m;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==S.view));centerOn($('#tabs button.on'));
+  const win=S.view=='w1'||S.view=='w2';
+  const same=win&&S.lastView==S.view&&S.lastModel==S.model;
+  if(win){if(!same){if(S.lastView!=S.view)S.limit=PAGE;await renderWindow(S.view)}}else if(S.view=='ov')renderOv();else if(S.view=='fwd')renderFwd();else renderHow();
+  S.lastView=S.view;S.lastModel=S.model;
+  if(t&&win)openStock(S.view,t,m);else closePanel(false);
+  if(!t&&!same)scrollTo(0,0);
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
-<h2>2 · Same system, different forecasters</h2>
-<p class="mut">Only the forecasting step changes; the event list, the position step and the sizing rule are the same. Average of 6 repeats per window. Small grey numbers: each window, the two-window raw return against the basket, and the information ratio (mean of the two windows).</p>
-<div id="league"></div>
-<p class="mut">Five more forecasters were tried (three earlier versions of our model, one of which ran 3 of 6 repeats, and two other models): all positive on the two-window average, +32 to +89 bp. All 14 tried were positive on that average.</p>
+/* ---------- window view ---------- */
+async function renderWindow(w){
+  const W=S.ov.windows[w];const st=S.stocks[w]||(S.stocks[w]=await J(`data/${w}/stocks.json`));
+  const ms=sortedModels(W);if(!W.models[S.model])S.model=ms[0][0];
+  const M=W.models[S.model];
+  const ranked=ms.filter(([k,v])=>v.idio_bps!=null).sort((a,b)=>b[1].idio_bps-a[1].idio_bps);
+  const ours=ranked.filter(([k,v])=>v.group=='ours'),front=ranked.filter(([k,v])=>v.group=='frontier');const best=ranked[0];
+  const avg=a=>a.reduce((s,[k,v])=>s+v.idio_bps,0)/Math.max(1,a.length);
+  const nPos=ranked.filter(([k,v])=>v.idio_bps>0).length;
+  const startTxt=W.start==W.as_of?`decided on ${W.as_of}`:`decided on ${W.as_of} (a market holiday; priced at the close of ${W.start})`;
+  let h=`<h1>${W.label}: ${startTxt}, held to ${W.end}</h1>
+  <p class="mut">${W.n_stocks} US stocks: a fixed list of 40 in each of 8 sectors. On the start date each AI model forecast every upcoming catalyst of every stock (earnings, guidance, approvals, deals…). The same fixed rules turned those forecasts into a long/short book in each sector, held untouched until ${W.end}. Returns count from the close of ${W.start}.</p>
+  <div class="grid g4">
+   <div class="card kpi"><div class="v ${cls(best[1].idio_bps)}">${bps2pct(best[1].idio_bps)}</div><div class="l">best idio return · ${esc(best[1].name)}</div></div>
+   <div class="card kpi"><div class="v ${cls(avg(ours))}">${bps2pct(avg(ours))}</div><div class="l">average of our ${ours.length} trained models with a full curve</div></div>
+   <div class="card kpi"><div class="v ${cls(avg(front))}">${bps2pct(avg(front))}</div><div class="l">average of ${front.length} frontier AI models</div></div>
+   <div class="card kpi"><div class="v">${nPos} / ${ranked.length}</div><div class="l">models with positive idio return</div></div>
+  </div>
+  <div class="callout small"><b>Idio return</b> = the portfolio's return after removing 20 common risk factors (the market, sectors, size, momentum, value, volatility…). It is the part that can only come from picking the right stocks for stock-specific reasons, so it is the fair measure of skill. Each sector book is 50% long and 50% short; the portfolio return is the average of the 8 sector books. Before trading costs and short-borrow fees.</div>
+  <h2>Portfolio curves</h2>
+  <div class="chips wrap" id="mchips">${chipRow(ms,S.model)}</div>
+  <div class="grid g2">
+   <div class="card"><h3>Idio return · ${esc(M.name)} <span class="${cls(M.idio_bps)}">${bps2pct(M.idio_bps)}</span></h3>${lineChart(ms.map(([k,v])=>({name:v.name,vals:v.cum_idio_bps,color:k==S.model?COL[v.group]:'var(--peer)',width:k==S.model?3:1,hl:k==S.model})),{days:W.idio_days,title:'idio curve'})}</div>
+   <div class="card"><h3>Raw return · ${esc(M.name)} <span class="${cls(M.raw_bps)}">${bps2pct(M.raw_bps)}</span></h3>${lineChart(ms.map(([k,v])=>({name:v.name,vals:v.cum_raw_bps,color:k==S.model?COL[v.group]:'var(--peer)',width:k==S.model?3:1,hl:k==S.model})),{days:W.days,title:'raw curve'})}</div>
+  </div>
+  <div class="legend"><span><i style="background:${COL.ours}"></i>our trained models</span><span><i style="background:${COL.frontier}"></i>frontier AI models</span><span><i style="background:${COL.base}"></i>open model before our training</span><span>Thick line = selected model; grey = all others. Raw = the long/short book's plain return from the positions shown on this site and daily closing prices.</span></div>
+  <div class="grid g4" style="margin-top:6px">
+   <div class="card kpi"><div class="v ${cls(M.idio_bps)}">${bps2pct(M.idio_bps)}</div><div class="l">${esc(M.name)} · idio return${M.idio_se_bps!=null?` (± ${(M.idio_se_bps/100).toFixed(1)}% = one standard error, from its daily returns)`:''}</div></div>
+   <div class="card kpi"><div class="v">${M.calls_right?Math.round(M.calls_right[0]/M.calls_right[1]*100)+'%':'—'}</div><div class="l">catalyst forecasts right (${M.calls_right?M.calls_right[0]+' of '+M.calls_right[1]:'—'} graded)</div></div>
+   <div class="card kpi"><div class="v">${M.hit_rate==null?'—':Math.round(M.hit_rate*100)+'%'}</div><div class="l">positions on the right side (longs beat their sector, shorts lagged it)</div></div>
+   <div class="card kpi"><div class="v">${M.contrarian_share==null?'—':Math.round(M.contrarian_share*100)+'%'}</div><div class="l">contrarian positions (opposite side to most frontier models)</div></div>
+   <div class="card kpi"><div class="v">${M.n_positions}</div><div class="l">stocks held · average of ${M.n_reps} independent repeats</div></div>
+  </div>
+  <div class="grid g2">
+   <div class="card"><h3>Biggest contributions to ${esc(M.name)}'s raw return</h3>${M.top.map(([t,v])=>contrib(w,t,v)).join('')}</div>
+   <div class="card"><h3>Biggest losses</h3>${M.bottom.map(([t,v])=>contrib(w,t,v)).join('')}</div>
+  </div>
+  <h2>Every model, same stocks, same catalysts</h2>
+  <div class="card"><div class="tablewrap"><table><thead><tr><th>Model</th><th>Idio ± s.e.</th><th>Raw</th><th>Forecasts right</th><th>Right side</th><th>Contrarian</th><th>Repeats</th></tr></thead><tbody>
+  ${[...ms].sort((a,b)=>(b[1].idio_bps??-1e9)-(a[1].idio_bps??-1e9)).map(([k,v])=>`<tr data-m="${k}" class="${k==S.model?'sel':''}"><td><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${COL[v.group]}"></span>${esc(v.name)}</td><td class="${cls(v.idio_bps)}">${bps2pct(v.idio_bps)}${v.idio_se_bps!=null?`<span style="font-size:.8em;color:var(--mut)"> ±${(v.idio_se_bps/100).toFixed(1)}</span>`:''}</td><td class="${cls(v.raw_bps)}">${bps2pct(v.raw_bps)}</td><td>${v.calls_right?Math.round(v.calls_right[0]/v.calls_right[1]*100)+'%':'—'}</td><td>${v.hit_rate==null?'—':Math.round(v.hit_rate*100)+'%'}</td><td>${v.contrarian_share==null?'—':Math.round(v.contrarian_share*100)+'%'}</td><td>${v.n_reps}</td></tr>`).join('')}
+  </tbody></table></div><div class="hint">← swipe the table for more columns</div>
+  <p class="mut small">Tap a row to select that model. <b>Idio</b>: from the released daily idio series, counted from the close of ${W.start} (so values can differ slightly from the original release); ± is one standard error. <b>Raw</b>: recomputed from the positions shown on this site (the original release's own raw figures differ by up to about half a point). <b>Forecasts right</b>: share of graded catalyst forecasts where the real number fell inside the model's 10–90% range, or the yes/no or category it rated most likely is what happened. <b>Right side</b>: share of held stocks that beat (longs) or lagged (shorts) their sector. <b>Contrarian</b>: share of positions opposite to most frontier models. Four of our trained versions were run after the release and have no idio curve.  Before trading costs and short-borrow fees.</p></div>
+  <h2>All ${st.length} stocks — tap one to read every model's reasoning</h2>
+  <div class="filters"><select id="fsec" aria-label="Sector"><option value="all">All sectors</option>${Object.entries(SECT).map(([k,v])=>`<option value="${k}" ${S.sector==k?'selected':''}>${v}</option>`).join('')}</select>
+   <select id="fside" aria-label="Side">${[['all','All positions'],['long','Longs'],['short','Shorts'],['right','Right side ✓'],['wrong','Wrong side ✗']].map(([k,l])=>`<option value="${k}" ${S.side==k?'selected':''}>${l}</option>`).join('')}</select>
+   <select id="fsort" aria-label="Sort"><option value="abs" ${S.sort=='abs'?'selected':''}>Largest positions</option><option value="long" ${S.sort=='long'?'selected':''}>Longs first</option><option value="short" ${S.sort=='short'?'selected':''}>Shorts first</option><option value="move" ${S.sort=='move'?'selected':''}>Biggest moves vs sector</option><option value="az" ${S.sort=='az'?'selected':''}>A–Z</option></select>
+   <span class="mut small">Positions shown for <b>${esc(M.name)}</b> (% of its sector book)</span></div>
+  <div class="stocks" id="sgrid"></div><div id="gmore"></div>`;
+  $('#main').innerHTML=h;
+  document.querySelectorAll('#mchips .chip,tbody tr[data-m]').forEach(b=>b.onclick=()=>{S.model=b.dataset.m;S.lastModel=S.model;history.replaceState(null,'','#'+w+'//'+S.model);const y=scrollY;renderWindow(w).then(()=>{scrollTo(0,y);centerOn($('#mchips .chip.on'))})});
+  $('#fsec').onchange=e=>{S.sector=e.target.value;S.limit=PAGE;grid(w)};$('#fside').onchange=e=>{S.side=e.target.value;S.limit=PAGE;grid(w)};$('#fsort').onchange=e=>{S.sort=e.target.value;grid(w)};
+  grid(w);
+}
+function contrib(w,t,v){return `<div><a href="#${w}/${encodeURIComponent(t)}/${S.model}">${esc(t)}</a> <span class="${cls(v)}">${bps2pct(v)}</span> <span class="mut small">of portfolio return</span></div>`}
+function grid(w){
+  const st=S.stocks[w],m=S.model;const P=x=>x.p[m]??0;
+  const sideOk=x=>{const p=P(x),on=Math.abs(p)>=FL,right=x.v!=null&&on&&Math.sign(p)==Math.sign(x.v);return S.side=='all'||(S.side=='long'&&p>=FL)||(S.side=='short'&&p<=-FL)||(S.side=='right'&&on&&right)||(S.side=='wrong'&&on&&x.v!=null&&!right)};
+  let r=st.filter(x=>(S.sector=='all'||x.s==S.sector)&&sideOk(x));
+  const so={abs:(a,b)=>Math.abs(P(b))-Math.abs(P(a)),long:(a,b)=>P(b)-P(a),short:(a,b)=>P(a)-P(b),move:(a,b)=>Math.abs(b.v??0)-Math.abs(a.v??0),az:(a,b)=>a.t.localeCompare(b.t)}[S.sort];
+  r.sort(so);const shown=r.slice(0,S.limit);
+  $('#sgrid').innerHTML=shown.map(x=>{const p=P(x),on=Math.abs(p)>=FL,right=x.v!=null&&on&&Math.sign(p)==Math.sign(x.v);
+    return `<div class="sc" data-t="${esc(x.t)}"><div class="t">${esc(x.t)}</div><div class="s">${SECT[x.s]||x.s} · ${x.n} catalysts</div>
+    <div class="side">${p>=FL?`<span class="pill l">LONG ${p.toFixed(1)}%</span>`:p<=-FL?`<span class="pill s">SHORT ${(-p).toFixed(1)}%</span>`:'<span class="pill f">FLAT</span>'}</div>
+    <div class="small mut" style="margin-top:4px">vs sector <b class="${cls(x.v)}">${pct(x.v)}</b> ${on&&x.v!=null?(right?'✓':'✗'):''}</div>
+    <div class="bar"><i style="left:50%;width:${Math.min(50,Math.abs(p)*5)}%;${p<0?`transform:translateX(-100%);background:var(--short)`:`background:var(--long)`}"></i></div></div>`}).join('')||'<div class="mut">No stocks match these filters.</div>';
+  $('#gmore').innerHTML=r.length>shown.length?`<button class="more">Show more (${shown.length} of ${r.length})</button>`:`<div class="mut small" style="margin-top:8px">${r.length} stock${r.length==1?'':'s'}</div>`;
+  const mb=$('#gmore .more');if(mb)mb.onclick=()=>{S.limit+=PAGE*2;grid(w)};
+  document.querySelectorAll('.sc').forEach(c=>c.onclick=()=>go(`${w}/${encodeURIComponent(c.dataset.t)}/${S.model}`));
+}
 
-<h2>3 · How the back-test was run</h2>
-<div class="card"><ul>
-<li><b>Steps:</b> a frontier model lists each stock's events for the next 13 weeks; the forecaster being tested forecasts each event without seeing the stock price; a frontier analyst model works out what the market already expects and recommends long, short or avoid; a fixed rule sizes the book.</li>
-<li><b>No look-ahead:</b> every step researched with tools cut off at the decision date. A model can also remember events from its training: the two frontier models we probed (Claude Fable 5.2, Gemini 4 Neon) knew nothing after mid-2026, and our own model was trained only on events that settled before July 2026.</li>
-<li><b>Windows:</b> Jul 6 – Oct 1 and Sep 8 – Dec 3, 2026. They overlap from Sep 8 to Oct 1, so together they cover about 22 distinct weeks.</li>
-<li><b>Measure:</b> return against an equal-weight basket of each sector's 40 stocks, then the part left after a 20-factor risk model. Section 2 also shows the raw return against the basket (before the factor step) and the information ratio of the stock-specific return.</li>
-<li><b>Costs:</b> the source study does not state whether this table is after trading and borrow costs; treat it as before costs.</li></ul></div>
+/* ---------- stock panel ---------- */
+const TYPE={binary:'yes / no',scalar:'number',categorical:'multiple choice'};
+const norm=s=>{s=String(s??'').trim().toLowerCase();return s=='true'?'yes':s=='false'?'no':s};
+async function openStock(w,t,m,keepScroll){
+  S.stocks[w]=S.stocks[w]||await J(`data/${w}/stocks.json`);const row=S.stocks[w].find(x=>x.t==t);if(!row){closePanel();return}
+  let d;try{d=await J(`data/${w}/s/${row.f}.json`)}catch(e){return}
+  if(!m||!d.models[m])m=d.models[S.model]?S.model:Object.keys(d.models)[0];
+  const W=S.ov.windows[w];const order=sortedModels(W,k=>d.models[k]);
+  const other=w=='w1'?'w2':'w1';const inOther=IDX.length?IDX.some(x=>x.t==t&&x.w.includes(other)):true;
+  $('#ph').innerHTML=`<button class="x" onclick="closePanel()" aria-label="Close">✕</button><div style="font-size:22px;font-weight:800">${esc(t)} <span class="mut" style="font-size:15px;font-weight:500">${SECT[d.sector]||d.sector}</span><span class="wsw">${['w1','w2'].map(x=>`<button data-w="${x}" class="${x==w?'on':''}" ${x!=w&&!inOther?'disabled':''}>${x=='w1'?'Window 1':'Window 2'}</button>`).join('')}</span></div>
+   <div class="small">Decided ${d.as_of} · held to ${d.end} · the stock did <b class="${cls(d.raw)}">${pct(d.raw)}</b> raw, <b class="${cls(d.vs_sector)}">${pct(d.vs_sector)}</b> vs its sector${d.idio!=null?`, <b class="${cls(d.idio)}">${pct(d.idio)}</b> idio`:''}</div>
+   <div class="chips" style="margin-top:6px">${chipRow(order,m,k=>{const p=d.models[k].position;return ` <span style="opacity:.8">${p>=FL?'▲':p<=-FL?'▼':'–'}</span>`})}</div>
+   <div class="small mut">▲ long · ▼ short · – flat (no meaningful position)</div>`;
+  const x=d.models[m],v=W.models[m];const p=x.position,on=Math.abs(p)>=FL;const right=d.vs_sector!=null&&on&&Math.sign(p)==Math.sign(d.vs_sector);
+  let h=`<div class="flow"><span>Catalysts</span><em>→</em><span>forecasts</span><em>→</em><span>expected return vs sector</span><em>→</em><span>position</span><em>→</em><span>what happened</span></div>
+  <div class="decision">
+   <div class="card"><div class="lab" style="margin-top:0">Decision</div><div style="font-size:22px;font-weight:800" class="${p>=FL?'pos':p<=-FL?'neg':''}">${p>=FL?'LONG':p<=-FL?'SHORT':'FLAT'}</div><div class="small mut">${on?Math.abs(p).toFixed(1)+'% of the '+(SECT[d.sector]||'')+' book':'no meaningful position'}</div></div>
+   <div class="card"><div class="lab" style="margin-top:0">Expected vs sector</div><div style="font-size:22px;font-weight:800" class="${cls(x.er)}">${pct(x.er)}</div><div class="small mut">average of ${x.n_reps} repeats · sector average expected ${pct(x.sector_er)}; the position follows the gap</div></div>
+   <div class="card"><div class="lab" style="margin-top:0">Repeats agree</div><div style="font-size:22px;font-weight:800">${on?x.agree[0]+' / '+x.agree[1]:'—'}</div><div class="small mut">${on?'independent repeats on the same side':'no meaningful position'}</div></div>
+   <div class="card"><div class="lab" style="margin-top:0">What happened</div><div style="font-size:22px;font-weight:800" class="${cls(d.vs_sector)}">${pct(d.vs_sector)}</div><div class="small mut">vs sector ${on&&d.vs_sector!=null?(right?'· right side ✓':'· wrong side ✗'):''}</div></div>
+  </div>
+  <p class="small mut" style="margin:8px 2px">How the size is set: in each sector, every stock's expected return minus the sector average is scaled so that longs and shorts are each 50% of that sector's book, with at most 10% in one stock. So the side depends on the stock <i>relative to its sector</i>: a stock with a positive expected return can be a short if most of its sector looks better, and a negative one can be a long if the sector looks worse. Each model was run ${x.n_reps} times independently (AI answers vary from run to run); the position is the average. The forecasts, scenarios and write-up below come from repeat ${x.shown_rep}, the one whose expected return (${pct(x.shown_er)}) is closest to that average.</p>
+  <div class="card"><div class="lab" style="margin-top:0">Scenarios (repeat ${x.shown_rep})</div>${scenBar(x.scenarios)}</div>
+  <h2>The catalysts and ${esc(v.name)}'s forecast for each</h2>`;
+  const fc=Object.fromEntries(x.forecasts.map(f=>[f.id,f]));
+  {const vs=x.forecasts.filter(f=>f.verdict);if(vs.length){const r=vs.filter(f=>f.verdict.ok).length;h+=`<div class="callout">On this stock, ${esc(v.name)} got <b>${r} of ${vs.length}</b> graded catalyst forecasts right. Right means: the real number landed inside its 10–90% range, or the yes/no or category it rated most likely is what happened. Every model is sometimes right and sometimes wrong; each catalyst below shows which.</div>`}}
+  for(const c of d.catalysts){const f=fc[c.id]||{};const o=c.outcome;const ov=o?norm(o.value):null;
+    const longRule=c.threshold&&String(c.threshold).length>40;
+    h+=`<div class="card cat"><div class="small mut">${c.id} · ${TYPE[c.type]||esc(c.type||'')}${c.unit?' · '+esc(c.unit):''}</div>
+    <div class="q">${esc(c.question)}${c.threshold&&!longRule?` <span class="mut">(${esc(c.threshold)})</span>`:''}</div>
+    ${longRule?`<div class="rule">Resolves by this rule: ${esc(c.threshold)}</div>`:''}
+    ${c.market_expects?`<div class="lab">What the market expected</div><div>${esc(c.market_expects)}</div>`:''}
+    ${c.moves?`<div class="lab">Stock move vs sector if…</div><div class="moves">${Object.entries(c.moves).map(([k,mv])=>`<span class="${ov!=null&&c.type!='scalar'&&norm(k)==ov?'hit':''}">${esc(k.replace(/_/g,' '))}: <b class="${cls(mv)}">${pct(mv*100)}</b></span>`).join('')}</div>`:''}
+    <div class="lab">${esc(v.name)}'s forecast</div><div><b>${fcText(f.forecast,c.unit)}</b></div>
+    ${f.reasoning?`<div class="lab">Its reasoning</div><div class="why">${esc(f.reasoning)}</div>`:''}
+    ${o&&o.value!=null&&o.value!==''?`<div class="happened"><b>What actually happened${o.date?' ('+esc(o.date)+')':''}:</b> ${esc(String(o.value))}${o.source?` — <span class="mut">${esc(tidySrc(o.source))}</span>`:''}${f.verdict?`<div class="verdict ${f.verdict.ok?'ok':'miss'}">${f.verdict.ok?'✓ Forecast right':'✗ Forecast wrong'} · ${esc(f.verdict.text)}</div>`:''}</div>`:'<div class="happened mut">Outcome not graded in our records.</div>'}
+    </div>`}
+  h+=`<h2>From forecasts to a position</h2><div class="card"><p class="small mut" style="margin-top:0">One position-sizing step, the same for every model (run by Claude Sonnet 5.5), reads the forecasts and reasoning above and writes the scenarios and the expected return; the fixed portfolio rule then sizes all stocks in the sector. Its write-up, word for word (repeat ${x.shown_rep}):</p><div class="s3">${md(x.stage3||'—')}</div></div>`;
+  const sh=$('#panel .sheet');const y=sh.scrollTop;
+  $('#pb').innerHTML=h;$('#panel').style.display='block';sh.scrollTop=keepScroll?y:0;document.body.style.overflow='hidden';
+  centerOn($('#ph .chip.on'));
+  document.querySelectorAll('#ph .chip').forEach(b=>b.onclick=()=>{S.model=b.dataset.m;history.replaceState(null,'',`#${w}/${encodeURIComponent(t)}/${S.model}`);openStock(w,t,S.model,true)});
+  document.querySelectorAll('#ph .wsw button').forEach(b=>b.onclick=()=>{if(b.dataset.w!=w)go(`${b.dataset.w}/${encodeURIComponent(t)}/${S.model}`)});
+}
+function fcText(f,unit){if(!f)return'—';const u=unit&&/usd|\$/i.test(unit)&&!/million|mm|bn|billion/i.test(unit)?'$':'';
+  if(f.p!=null)return `${Math.round(f.p*100)}% chance of yes`;
+  if(f.p50!=null)return `most likely ${u}${esc(f.p50)}; 80% range ${u}${esc(f.p10)} to ${u}${esc(f.p90)}`;
+  if(typeof f==='object'){const o=f.probs||f.probabilities||f;return Object.entries(o).map(([k,v])=>`${esc(k.replace(/_/g,' '))}: ${typeof v=='number'&&v<=1?Math.round(v*100)+'%':esc(typeof v=='object'?JSON.stringify(v):v)}`).join(' · ')}return esc(f)}
+function closePanel(nav=true){$('#panel').style.display='none';document.body.style.overflow='';if(nav&&(S.view=='w1'||S.view=='w2')){history.replaceState(null,'','#'+S.view+'//'+S.model);if(S.model!=S.lastModel){S.lastModel=S.model;const y=scrollY;renderWindow(S.view).then(()=>scrollTo(0,y))}}}
+$('#panel').onclick=e=>{if(e.target.id=='panel')closePanel()};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closePanel()});
 
-<h2>4 · The live test</h2>
-<div class="card">The same steps, run every week on 40 semiconductor stocks (the S&amp;P Semiconductor Select Industry holdings, the 40 most traded). Each trade gets an ID fixed at decision time, the events behind it, the forecast for each event, the full reasoning, the entry price, weekly marks and the exit. A position changes only when its events or the view change, and is held until its events have played out. Until our trained model has serving hardware, the forecaster is Gemini 4 Neon, the second-best forecaster in section 2. Live results are the raw return of the book against the equal-weight basket of the 40 stocks, before trading costs (no factor step yet).</div>
-<div id="live"><div class="card mut">First trades: coming soon.</div></div>
+/* ---------- search ---------- */
+let IDX=[];
+async function buildIdx(){for(const w of ['w1','w2']){S.stocks[w]=S.stocks[w]||await J(`data/${w}/stocks.json`)}
+  const m={};for(const w of ['w1','w2'])for(const x of S.stocks[w]){(m[x.t]=m[x.t]||{t:x.t,s:x.s,w:[]}).w.push(w)}IDX=Object.values(m).sort((a,b)=>a.t.localeCompare(b.t))}
+const q=$('#q'),sg=$('#sugg');let sel=0,cur=[];
+q.oninput=()=>{const v=q.value.trim().toUpperCase();if(!v){sg.style.display='none';cur=[];return}
+  const sec=Object.entries(SECT).filter(([k,n])=>n.toUpperCase().includes(v)).map(([k])=>k);
+  cur=IDX.filter(x=>x.t.startsWith(v)).concat(IDX.filter(x=>!x.t.startsWith(v)&&x.t.includes(v))).concat(v.length>=3?IDX.filter(x=>sec.includes(x.s)&&!x.t.includes(v)):[]).slice(0,12);sel=0;
+  sg.innerHTML=cur.length?cur.map((x,i)=>`<div data-i="${i}" class="${i==0?'on':''}"><span><b>${esc(x.t)}</b> <span class="mut small">${SECT[x.s]||x.s}</span></span><span>${x.w.map(w=>`<span class="wb" data-w="${w}">${w=='w1'?'W1':'W2'}</span>`).join('')}</span></div>`).join(''):'<div class="mut">No match among the 320 back-test stocks</div>';
+  sg.style.display='block';
+  sg.querySelectorAll('div[data-i]').forEach(d=>d.onmousedown=e=>{const b=e.target.closest('.wb');pick(cur[+d.dataset.i],b&&b.dataset.w)})};
+q.onkeydown=e=>{if(!cur.length)return;if(e.key=='ArrowDown'){sel=Math.min(sel+1,cur.length-1)}else if(e.key=='ArrowUp'){sel=Math.max(sel-1,0)}else if(e.key=='Enter'){pick(cur[sel]);return}else return;
+  e.preventDefault();sg.querySelectorAll('div[data-i]').forEach((d,i)=>d.classList.toggle('on',i==sel))};
+q.onblur=()=>setTimeout(()=>sg.style.display='none',150);
+function pick(x,want){if(!x)return;q.value='';q.blur();sg.style.display='none';const w=want||(x.w.includes(S.view)?S.view:x.w[0]);go(`${w}/${encodeURIComponent(x.t)}/${S.model}`)}
 
-<h2>Limits</h2>
-<ul class="mut"><li>Sections 1–3 are a back-test of the existing system, not live trading; live results start with the first posted trade.</li>
-<li>Two overlapping 13-week windows are a short record; our trained model was strong in the first (+221 bp) and weak in the second (+44 bp).</li>
-<li>No investor fees are included.</li></ul>
-<p class="mut">Every posted file and the date it was first posted: <a href="https://github.com/tianhangzhu/catalyst-forward-test/commits/main">public history</a>.</p>
-<p class="mut" id="stamp"></p>
-</main><script>
-const D={"windows": {"w1": {"start": "2026-07-06", "end": "2026-10-01", "days": 63, "models": {"ours_a": {"name": "Our trained model (RL)", "idio_bps": 221.4, "raw_bps": 146.2, "idio_ir": 1.39, "cum_idio_bps": [2.7, 22.8, 39.8, 52.7, 60.4, 55.6, 79.4, 92.9, 93.8, 110.8, 91.5, 107.1, 92.9, 99.2, 79.4, 98.8, 105.7, 111.8, 107.1, 118.5, 130.3, 150.1, 163.6, 146.9, 177.2, 185.3, 163.6, 173.6, 179.2, 142.9, 142.2, 146.2, 158.5, 156.4, 151.6, 168.1, 173.0, 181.8, 198.3, 211.5, 218.3, 233.7, 246.0, 236.5, 228.2, 259.8, 271.7, 283.6, 287.0, 292.4, 289.9, 292.5, 292.4, 266.9, 249.9, 252.4, 223.2, 232.4, 224.8, 239.8, 232.3, 240.2, 221.4]}, "untrained": {"name": "Same open model, untrained", "idio_bps": 87.7, "raw_bps": 113.5, "idio_ir": 0.46, "cum_idio_bps": [-2.3, 18.3, 15.8, 20.9, 29.7, 20.0, 14.2, 19.4, 23.9, 33.3, 28.4, 40.7, 30.9, 29.1, 13.1, 28.4, 48.9, 58.9, 57.5, 62.3, 78.4, 58.4, 68.7, 71.6, 97.8, 105.1, 93.3, 103.7, 92.5, 75.1, 77.7, 88.8, 93.8, 92.4, 87.1, 90.6, 85.9, 81.0, 89.7, 111.6, 105.9, 115.1, 117.5, 118.9, 127.0, 144.1, 145.0, 149.4, 153.8, 152.1, 146.5, 159.8, 156.7, 155.7, 148.0, 142.3, 129.0, 135.0, 134.9, 129.0, 107.4, 110.1, 87.7]}, "m1": {"name": "Claude Fable 5.2", "idio_bps": 193.8, "raw_bps": 283.5, "idio_ir": 0.89, "cum_idio_bps": [10.7, 38.4, 43.8, 53.9, 68.7, 82.5, 82.9, 98.3, 98.0, 106.8, 100.1, 110.4, 99.0, 104.3, 82.0, 108.2, 128.9, 106.2, 116.4, 124.3, 154.0, 169.3, 203.0, 179.5, 218.0, 221.6, 214.9, 209.7, 219.7, 184.7, 189.8, 195.0, 208.1, 201.3, 189.4, 168.8, 167.2, 177.4, 183.9, 195.0, 187.8, 187.4, 185.7, 175.9, 166.6, 179.2, 190.6, 195.8, 200.8, 208.2, 210.1, 213.4, 213.4, 200.5, 183.8, 195.7, 183.6, 188.3, 185.7, 206.7, 186.3, 197.2, 193.8]}, "m2": {"name": "Gemini 4 Neon", "idio_bps": 131.4, "raw_bps": 184.0, "idio_ir": 0.59, "cum_idio_bps": [11.4, 27.6, 31.8, 40.2, 41.6, 57.3, 62.5, 77.6, 70.1, 75.9, 72.4, 84.8, 73.5, 74.0, 53.7, 78.0, 93.8, 69.1, 78.0, 82.9, 120.1, 122.3, 170.7, 153.0, 183.6, 185.6, 170.5, 167.7, 175.6, 147.7, 151.7, 148.8, 152.1, 142.9, 129.6, 111.0, 106.9, 120.3, 129.0, 155.5, 153.6, 149.9, 155.2, 146.3, 137.0, 147.8, 153.5, 165.4, 167.2, 174.8, 180.2, 187.8, 189.0, 181.6, 165.6, 170.7, 152.4, 160.8, 148.2, 159.0, 133.1, 132.6, 131.4]}, "m3": {"name": "GPT-6.3 Astra", "idio_bps": 116.0, "raw_bps": 174.4, "idio_ir": 0.52, "cum_idio_bps": [10.7, 29.1, 33.1, 43.5, 49.6, 62.6, 58.2, 76.5, 66.3, 71.0, 64.5, 84.4, 74.7, 73.1, 50.1, 70.0, 89.5, 77.8, 77.0, 68.5, 102.0, 109.7, 148.9, 137.1, 166.0, 170.8, 154.6, 156.5, 160.4, 128.6, 134.3, 131.8, 143.5, 131.3, 122.6, 107.5, 101.5, 114.5, 114.8, 119.8, 124.9, 120.0, 129.6, 131.1, 129.6, 134.4, 141.4, 152.4, 147.9, 146.2, 143.8, 160.7, 165.5, 156.0, 144.3, 156.0, 131.3, 142.8, 132.2, 142.6, 117.6, 122.9, 116.0]}, "m4": {"name": "Claude Opus 5.5", "idio_bps": 124.7, "raw_bps": 222.3, "idio_ir": 0.75, "cum_idio_bps": [4.7, 23.4, 18.1, 29.1, 49.2, 47.7, 33.5, 48.4, 47.2, 50.2, 38.7, 57.1, 50.4, 56.0, 35.1, 53.4, 75.6, 60.8, 65.1, 66.1, 88.1, 68.5, 92.9, 79.8, 108.2, 117.7, 114.9, 124.6, 130.2, 106.3, 112.8, 109.2, 121.3, 116.5, 111.8, 92.6, 94.5, 99.6, 96.7, 107.6, 105.9, 103.5, 102.8, 101.8, 98.3, 102.1, 108.0, 127.5, 123.7, 121.5, 121.8, 135.7, 130.5, 134.6, 128.9, 141.9, 135.9, 142.3, 146.2, 154.3, 132.3, 139.3, 124.7]}, "m5": {"name": "Kimi K3.1", "idio_bps": 80.2, "raw_bps": 101.8, "idio_ir": 0.55, "cum_idio_bps": [13.2, 31.0, 30.6, 46.0, 64.3, 61.7, 55.5, 63.4, 60.8, 70.6, 64.7, 78.5, 65.2, 58.2, 32.0, 46.2, 80.1, 78.3, 74.2, 74.3, 92.3, 67.9, 93.9, 74.9, 102.8, 112.0, 95.5, 108.9, 103.8, 82.3, 86.6, 93.5, 98.9, 94.5, 80.4, 88.9, 85.0, 84.4, 85.9, 107.5, 108.4, 101.5, 109.6, 108.8, 111.6, 129.8, 128.1, 132.5, 125.6, 124.8, 128.6, 140.1, 138.6, 133.3, 124.7, 136.2, 111.8, 110.8, 104.4, 116.7, 97.1, 98.3, 80.2]}, "m6": {"name": "GPT-6.2 Sol", "idio_bps": 129.0, "raw_bps": 151.5, "idio_ir": 0.64, "cum_idio_bps": [11.7, 31.5, 38.6, 55.5, 64.1, 64.7, 74.4, 97.9, 86.2, 81.7, 68.9, 88.9, 70.3, 76.4, 52.6, 82.0, 108.2, 100.9, 95.9, 98.4, 130.3, 132.0, 171.8, 158.5, 189.0, 199.2, 182.9, 191.5, 183.2, 149.6, 157.8, 166.1, 178.6, 174.7, 161.8, 157.7, 152.6, 160.3, 164.9, 174.9, 177.0, 176.4, 189.2, 182.9, 177.9, 189.3, 189.1, 196.1, 197.3, 193.8, 191.9, 211.2, 215.0, 202.2, 190.2, 198.3, 167.5, 174.5, 158.5, 173.5, 148.1, 147.5, 129.0]}, "m7": {"name": "Claude Sonnet 5.5", "idio_bps": 117.8, "raw_bps": 206.4, "idio_ir": 0.77, "cum_idio_bps": [8.9, 29.5, 23.4, 36.5, 59.0, 55.0, 55.1, 85.0, 90.2, 94.7, 76.2, 85.1, 75.6, 94.6, 79.7, 95.4, 119.9, 89.9, 84.6, 79.2, 85.2, 73.7, 76.3, 42.9, 60.2, 65.0, 64.4, 78.6, 89.7, 79.1, 88.8, 107.1, 120.4, 128.5, 116.5, 101.2, 104.7, 112.2, 119.8, 132.0, 133.8, 143.4, 139.1, 127.7, 119.8, 119.8, 126.6, 134.0, 141.4, 139.1, 135.7, 136.0, 124.8, 120.5, 120.6, 138.1, 128.6, 125.1, 137.4, 148.3, 131.9, 136.4, 117.8]}}, "bench": {"SPY": {"ret_bps": 194.4}, "SOXX": {"ret_bps": -82.6}}}, "w2": {"start": "2026-09-08", "end": "2026-12-03", "days": 62, "models": {"ours_a": {"name": "Our trained model (RL)", "idio_bps": 43.6, "raw_bps": -105.6, "idio_ir": 0.56, "cum_idio_bps": [-13.0, 1.7, 6.1, 8.1, 12.4, 14.2, -3.4, -7.4, -21.0, -38.3, -49.0, -48.5, -52.1, -60.8, -48.3, -47.0, -42.3, -59.4, -50.4, -10.7, 18.2, 19.2, 46.0, 44.6, 27.9, 29.8, 28.7, 48.9, 43.7, 45.9, 42.6, 33.0, 29.6, 34.8, 31.5, 24.2, 29.4, 51.1, 72.5, 78.7, 56.5, 39.6, 37.8, 37.3, 30.5, -2.5, -1.0, 26.8, 46.6, 56.8, 71.8, 78.2, 63.8, 56.8, 66.3, 50.4, 31.6, 40.0, 38.3, 39.4, 37.7, 43.6]}, "untrained": {"name": "Same open model, untrained", "idio_bps": -35.5, "raw_bps": 21.5, "idio_ir": -0.04, "cum_idio_bps": [-21.6, -17.6, -6.4, -9.0, -5.9, -10.4, -10.0, -15.7, -13.9, -24.7, -27.6, -26.3, -27.0, -50.4, -53.8, -65.3, -67.6, -84.9, -94.5, -59.6, -33.3, -40.3, -29.4, -37.1, -68.6, -79.6, -74.8, -68.8, -78.1, -77.9, -75.4, -89.8, -88.2, -82.3, -64.4, -68.6, -77.6, -45.0, -29.3, -23.6, -56.3, -54.2, -21.3, -6.6, 5.5, -43.1, -43.3, -33.7, -32.8, -24.8, -38.0, -21.8, -32.8, -31.3, -34.6, -42.4, -42.4, -21.3, -19.9, -24.7, -31.0, -35.5]}, "m1": {"name": "Claude Fable 5.2", "idio_bps": 172.8, "raw_bps": 328.7, "idio_ir": 0.85, "cum_idio_bps": [4.3, 9.5, 11.7, 23.8, 36.6, 37.1, 13.9, 20.5, 4.2, -15.5, -19.7, -6.7, -15.4, -19.0, 4.0, 10.9, 34.4, 19.9, 78.1, 109.6, 132.1, 127.8, 154.2, 148.1, 143.8, 167.0, 182.0, 211.3, 211.8, 208.6, 213.5, 206.7, 210.9, 221.3, 205.6, 189.5, 192.3, 210.0, 202.8, 198.6, 179.3, 152.9, 192.7, 170.8, 154.8, 128.6, 129.8, 168.3, 190.5, 196.7, 203.4, 205.7, 195.7, 192.1, 198.0, 193.1, 190.1, 200.0, 203.1, 199.2, 182.3, 172.8]}, "m2": {"name": "Gemini 4 Neon", "idio_bps": 184.5, "raw_bps": 168.2, "idio_ir": 1.14, "cum_idio_bps": [-2.4, 9.3, 22.9, 33.5, 36.3, 45.2, 24.6, 31.7, 6.5, -25.5, -29.6, -11.8, -8.2, -28.2, -15.3, -13.2, -0.5, -22.7, 20.7, 46.4, 77.0, 84.3, 109.3, 100.3, 85.4, 109.4, 130.6, 154.0, 148.8, 155.2, 154.7, 155.7, 150.8, 160.9, 159.6, 143.2, 148.1, 166.5, 172.0, 168.6, 118.9, 100.1, 122.5, 112.7, 116.3, 77.9, 82.2, 124.9, 150.4, 169.5, 183.4, 195.8, 186.5, 176.3, 188.3, 183.3, 171.6, 187.1, 181.8, 183.0, 175.3, 184.5]}, "m3": {"name": "GPT-6.3 Astra", "idio_bps": 188.6, "raw_bps": 311.3, "idio_ir": 0.83, "cum_idio_bps": [4.9, 14.2, 18.1, 29.2, 33.0, 43.7, 27.1, 36.9, 20.8, -10.4, -14.6, -2.0, -2.2, -17.0, 2.6, 3.4, 22.6, 3.4, 52.6, 81.5, 113.9, 106.6, 137.7, 128.2, 118.7, 132.3, 152.9, 174.0, 175.4, 177.9, 187.5, 188.6, 189.9, 201.9, 199.8, 179.1, 174.3, 190.1, 180.0, 180.3, 133.3, 111.6, 154.5, 135.1, 132.3, 95.1, 103.7, 146.5, 173.4, 185.7, 196.9, 216.0, 205.6, 197.6, 211.5, 202.4, 198.1, 213.7, 209.2, 210.7, 193.6, 188.6]}, "m4": {"name": "Claude Opus 5.5", "idio_bps": 142.3, "raw_bps": 303.5, "idio_ir": 0.79, "cum_idio_bps": [-4.9, 7.1, 15.5, 20.8, 31.4, 31.0, 14.0, 11.9, -2.3, -21.6, -13.5, -2.6, -7.4, -9.5, 0.3, -7.6, 1.0, -17.3, 14.2, 59.5, 90.9, 86.0, 105.1, 102.2, 95.2, 111.3, 117.9, 139.3, 138.6, 142.0, 144.5, 132.3, 137.4, 149.4, 142.8, 132.6, 135.9, 153.6, 151.2, 149.2, 112.6, 115.4, 159.2, 149.1, 133.0, 104.0, 107.5, 137.3, 144.9, 152.2, 154.3, 157.1, 150.7, 152.2, 162.5, 157.8, 146.7, 161.2, 161.5, 156.2, 147.2, 142.3]}, "m5": {"name": "Kimi K3.1", "idio_bps": 155.2, "raw_bps": 145.2, "idio_ir": 0.98, "cum_idio_bps": [-5.7, 0.9, 8.9, 11.0, 18.7, 23.8, 18.0, 18.9, 3.4, -23.4, -30.9, -34.1, -29.1, -51.6, -51.3, -63.1, -53.3, -76.1, -57.0, -19.2, 6.8, 13.4, 29.5, 28.3, 10.0, 23.4, 61.3, 80.4, 67.6, 87.0, 91.9, 91.7, 88.6, 90.8, 94.4, 80.8, 68.8, 93.2, 112.1, 119.5, 110.1, 127.9, 154.4, 140.7, 132.0, 88.4, 97.6, 124.7, 142.1, 151.7, 148.3, 164.0, 152.8, 141.3, 154.8, 159.8, 152.6, 165.2, 160.2, 158.1, 149.5, 155.2]}, "m6": {"name": "GPT-6.2 Sol", "idio_bps": 99.9, "raw_bps": 101.5, "idio_ir": 0.49, "cum_idio_bps": [0.0, 5.1, 10.2, 21.2, 21.4, 26.5, 14.5, 15.2, 0.5, -26.0, -38.6, -40.7, -32.6, -57.1, -53.7, -68.3, -56.6, -84.7, -51.7, -14.7, 12.6, 20.8, 41.3, 26.9, 11.2, 23.4, 49.3, 61.6, 57.6, 65.9, 69.3, 83.5, 71.2, 73.6, 79.4, 59.5, 50.7, 76.4, 81.5, 76.7, 46.9, 38.0, 74.9, 69.5, 58.0, 18.8, 16.0, 52.7, 80.9, 96.4, 100.5, 117.9, 111.9, 96.4, 113.4, 110.0, 103.6, 114.0, 104.4, 105.6, 91.7, 99.9]}, "m7": {"name": "Claude Sonnet 5.5", "idio_bps": 71.1, "raw_bps": 223.0, "idio_ir": 0.22, "cum_idio_bps": [-17.1, -7.8, 2.4, 3.7, 13.8, 10.2, -5.5, -12.3, -22.9, -28.7, -26.1, -20.2, -23.5, -18.8, -11.8, -20.1, -17.9, -22.1, 1.1, 34.0, 50.7, 51.8, 71.3, 77.8, 79.7, 89.4, 109.5, 130.2, 129.2, 135.1, 136.2, 121.9, 122.9, 126.2, 123.5, 116.3, 127.5, 129.6, 148.8, 140.8, 111.4, 107.9, 126.0, 112.8, 109.2, 99.8, 94.5, 108.9, 105.2, 104.7, 108.3, 100.5, 102.3, 99.0, 104.3, 95.2, 79.9, 84.9, 88.3, 82.1, 75.6, 71.1]}}, "bench": {"SPY": {"ret_bps": -325.7}, "SOXX": {"ret_bps": -1631.5}}}}};
-const W=D.windows, OUR='ours_a', SHOW=['ours_a','untrained','m1','m2','m3','m4','m5','m6','m7'];
-const sg=v=>(v>=0?'+':'')+v.toFixed(0);const pc=b=>(b>=0?'+':'')+(b/100).toFixed(1)+'%';const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function avg(k){return (W.w1.models[k].idio_bps+W.w2.models[k].idio_bps)/2}
-document.getElementById('head').textContent=sg(avg(OUR))+' bp';
-document.getElementById('headtxt').innerHTML='average stock-specific return per 13-week window with our trained forecaster ('+sg(W.w1.models[OUR].idio_bps)+' bp Jul–Oct; '+sg(W.w2.models[OUR].idio_bps)+' bp Sep–Dec, a window in which the S&amp;P 500 fell '+(-W.w2.bench.SPY.ret_bps/100).toFixed(1)+'% and chip stocks '+(-W.w2.bench.SOXX.ret_bps/100).toFixed(1)+'%). The same model before training: '+sg(avg('untrained'))+' bp.';
-function chart(w){const X=W[w],n=X.models[OUR].cum_idio_bps.length,wd=420,ht=250,pl=40,pb=24;
- let ys=[];SHOW.forEach(k=>ys.push(...X.models[k].cum_idio_bps));const lo=Math.min(-50,...ys),hi=Math.max(50,...ys);
- const x=i=>pl+i*(wd-pl-6)/(n-1),y=v=>8+(hi-v)*(ht-pb-8)/(hi-lo);
- const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
- let s='<svg viewBox="0 0 '+wd+' '+ht+'" role="img" aria-label="cumulative stock-specific return">';
- for(let t=Math.ceil(lo/100)*100;t<=hi;t+=100){s+='<line x1="'+pl+'" x2="'+wd+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--line)"/><text x="2" y="'+(y(t)+4)+'" font-size="11" fill="var(--mut)">'+(t>0?'+':'')+t+'</text>'}
- SHOW.slice(2).forEach(k=>{s+='<path d="'+path(X.models[k].cum_idio_bps)+'" fill="none" stroke="var(--peer)" stroke-opacity=".55" stroke-width="1.2"/>'});
- s+='<path d="'+path(X.models.untrained.cum_idio_bps)+'" fill="none" stroke="var(--base)" stroke-width="2"/>';
- s+='<path d="'+path(X.models[OUR].cum_idio_bps)+'" fill="none" stroke="var(--ours)" stroke-width="3"/>';
- s+='<text x="'+pl+'" y="'+(ht-6)+'" font-size="11" fill="var(--mut)">'+X.start+'</text><text x="'+wd+'" y="'+(ht-6)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+X.end+'</text></svg>';
- s+='<div class="mut"><span style="color:var(--ours)">━ our trained forecaster</span> · <span style="color:var(--base)">━ same model before training</span> · ━ 7 frontier models · y-axis: bp</div>';
- document.getElementById('chart').innerHTML=s;
- document.getElementById('benchtxt').innerHTML='Over the same days the S&amp;P 500 returned '+pc(X.bench.SPY.ret_bps)+' and the semiconductor ETF '+pc(X.bench.SOXX.ret_bps)+'.'}
-const b1=document.getElementById('b1'),b2=document.getElementById('b2');
-chart('w1');b1.onclick=()=>{chart('w1');b1.className='on';b2.className=''};b2.onclick=()=>{chart('w2');b2.className='on';b1.className=''};
-const L=SHOW.map(k=>({k,n:W.w1.models[k].name,a:avg(k),w1:W.w1.models[k].idio_bps,w2:W.w2.models[k].idio_bps,raw:(W.w1.models[k].raw_bps+W.w2.models[k].raw_bps)/2,ir:(W.w1.models[k].idio_ir+W.w2.models[k].idio_ir)/2})).sort((p,q)=>q.a-p.a);
-const mx=Math.max(...L.map(r=>r.a));
-document.getElementById('league').innerHTML=L.map(r=>{const c=r.k==OUR?'var(--ours)':r.k=='untrained'?'var(--base)':'var(--peer)';
- return '<div class="lg"><div class="nm"'+(r.k==OUR?' style="font-weight:700;color:var(--ours)"':'')+'><span>'+r.n+'</span><b>'+sg(r.a)+' bp</b></div><div class="bar" style="width:'+(100*Math.max(r.a,0)/mx).toFixed(0)+'%;background:'+c+'"></div><div class="nums"><span>Jul–Oct '+sg(r.w1)+'</span><span>Sep–Dec '+sg(r.w2)+'</span><span>raw '+sg(r.raw)+'</span><span>IR '+r.ir.toFixed(2)+'</span></div></div>'}).join('');
+/* ---------- overview ---------- */
+function renderOv(){
+  const W1=S.ov.windows.w1.models,W2=S.ov.windows.w2.models;
+  const keys=Object.keys(S.ov.models).filter(k=>W1[k]&&W2[k]&&W1[k].idio_bps!=null&&W2[k].idio_bps!=null);
+  const rows=keys.map(k=>({k,name:S.ov.models[k].name,g:S.ov.models[k].group,a:W1[k].idio_bps,b:W2[k].idio_bps,m:(W1[k].idio_bps+W2[k].idio_bps)/2,ra:W1[k].raw_bps,rb:W2[k].raw_bps})).sort((x,y)=>y.m-x.m);
+  const mx=Math.max(...rows.map(r=>Math.max(r.a,r.b,0))),mn=Math.min(0,...rows.map(r=>Math.min(r.a,r.b)));
+  const X=v=>(v-mn)/(mx-mn||1)*78;   // % of bar area; leave room for labels
+  const bar=(v,op)=>{const z=X(0),e=X(v);return `<div class="row"><i style="left:${Math.min(z,e)}%;width:${Math.max(.4,Math.abs(e-z))}%;background:currentColor;opacity:${op}"></i><b style="left:${Math.max(z,e)+1.5}%">${bps2pct(v)}</b></div>`};
+  let hb=`<div class="hb">`;
+  rows.forEach(r=>{hb+=`<div class="nm" style="color:${r.g=='ours'?COL.ours:r.g=='base'?COL.base:'var(--fg)'};font-weight:${r.g=='frontier'?400:700}">${esc(r.name)}</div><div class="bars" style="color:${COL[r.g]}"><div class="zero" style="left:${X(0)}%"></div>${bar(r.a,.5)}${bar(r.b,1)}</div>`});
+  hb+='</div>';
+  const nb=rows.filter(r=>r.a>0&&r.b>0).length;const ours=rows.filter(r=>r.g=='ours');const best=rows[0],bo=ours[0];
+  $('#main').innerHTML=`<h1>An AI that reads stock catalysts — and shows its reasoning for every trade</h1>
+  <p class="mut">We ran the same system with ${rows.length} AI models on 320 US stocks over two 3-month windows of 2026 (decided 6 Jul and 7 Sep; the windows overlap from 8 Sep to 1 Oct). Each decision was made once on the start date and held. Only the forecasting model changes between rows: finding the catalysts (step 1) and turning forecasts into position sizes (step 3) are the same for every row and use Claude Sonnet 5.5, so the comparison isolates forecasting skill. Below: how each model did, then every position with the reasoning behind it, and every forecast next to what really happened.</p>
+  <a class="cta" href="#w2/MET/claude-fable-5-2"><b>See one real decision, start to finish →</b><div class="small mut">MetLife, Window 2: the catalysts, what the market expected, Claude Fable 5.2's forecast and reasoning for each, the resulting position, and what actually happened, with each forecast marked right or wrong.</div></a>
+  <div class="grid g4">
+   <div class="card kpi"><div class="v pos">${nb} / ${rows.length}</div><div class="l">models made positive idio return in <b>both</b> windows</div></div>
+   <div class="card kpi"><div class="v ${cls(best.m)}">${bps2pct(best.m)}</div><div class="l">best average idio return per window · ${esc(best.name)}</div></div>
+   <div class="card kpi"><div class="v ${cls(bo&&bo.m)}">${bo?bps2pct(bo.m):'—'}</div><div class="l">best of our trained models · ${bo?esc(bo.name):''}</div></div>
+   <div class="card kpi"><div class="v">${rows.length}</div><div class="l">models · each run up to 6 times independently</div></div>
+  </div>
+  <div class="callout small"><b>Idio return</b> = the portfolio's return after removing 20 common risk factors (the market, sectors, size, momentum, value, volatility…): the part that can only come from picking the right stocks for stock-specific reasons. Each sector book is 50% long and 50% short; the portfolio is the average of 8 sector books. Over each 3-month window, before trading costs and short-borrow fees.</div>
+  <h2>Idio return by model, both windows</h2>
+  <div class="card">${hb}<div class="legend"><span><i style="background:var(--peer);opacity:.5"></i>Window 1 (Jul–Oct)</span><span><i style="background:var(--peer)"></i>Window 2 (Sep–Dec)</span><span style="color:${COL.ours}">■ our trained models</span><span style="color:${COL.base}">■ open model before our training</span><span>■ frontier models</span></div></div>
+  <div class="callout"><b>What to look at.</b> A good system should make money in both windows, not just one, and with many different models — that shows the edge comes from the method, not one lucky model or one lucky stock. ${nb} of ${rows.length} models did. All rows share the same catalyst list and the same sizing step (Claude Sonnet 5.5); only the forecasts differ.</div>
+  <div class="card"><b>Our trained models, honestly.</b> Training our own open model lifted it from ${bps2pct(rows.find(r=>r.g=='base')?.m)} to ${bo?bps2pct(bo.m):'—'} per window on average (best trained version). Across our released trained versions the average idio return was ${bps2pct(S.ov.windows.w1.avg_ours_idio_bps)} in Window 1 but only ${bps2pct(S.ov.windows.w2.avg_ours_idio_bps)} in Window 2, against ${bps2pct(S.ov.windows.w1.avg_frontier_idio_bps)} and ${bps2pct(S.ov.windows.w2.avg_frontier_idio_bps)} for the frontier models: strong in the first window, weaker in the second.</div>
+  <div class="card"><b>Limits you should know.</b> Two windows covering about 5 months of one market period, with some overlap, is a short history. Returns are before trading costs and short-borrow fees, which would reduce them, more for small or hard-to-borrow stocks: as a rough guide, each full turnover of the book at 0.2% round-trip cost takes about 0.2 points off. Some results lean on a few stocks (each stock page shows its contribution). Our trained models are trained versions of an open model, trained only on stocks and dates outside the 320 stocks and windows shown here. Searches and data were cut off at each start date, but each AI model's general knowledge comes from its own training, which we do not control. The forward test will add decisions posted before their outcomes are known.</div>
+  <h2>Read the trades</h2>
+  <div class="grid g2"><a class="card" href="#w1" style="text-decoration:none;margin:0"><b>Window 1 →</b><div class="mut small">Decided 6 Jul 2026, held to 1 Oct. Curves, statistics, all 320 stocks.</div></a>
+  <a class="card" href="#w2" style="text-decoration:none;margin:0"><b>Window 2 →</b><div class="mut small">Decided 7 Sep 2026, held to 3 Dec. Curves, statistics, all 320 stocks.</div></a>
+  <a class="card" href="#fwd" style="text-decoration:none;margin:0"><b>Forward test →</b><div class="mut small">Weekly decisions posted before the outcome. Starting soon.</div></a>
+  <a class="card" href="#how" style="text-decoration:none;margin:0"><b>How it works →</b><div class="mut small">Four steps from catalyst to position, in plain words.</div></a></div>
+  <div class="card"><div class="tablewrap"><table><thead><tr><th>Model</th><th>W1 idio</th><th>W2 idio</th><th>Average</th><th>W1 raw</th><th>W2 raw</th></tr></thead><tbody>${rows.map(r=>`<tr onclick="go('w1//${r.k}')"><td>${esc(r.name)} <a class="wl" href="#w1//${r.k}" onclick="event.stopPropagation()">W1</a> <a class="wl" href="#w2//${r.k}" onclick="event.stopPropagation()">W2</a></td><td class="${cls(r.a)}">${bps2pct(r.a)}</td><td class="${cls(r.b)}">${bps2pct(r.b)}</td><td class="${cls(r.m)}"><b>${bps2pct(r.m)}</b></td><td class="${cls(r.ra)}">${bps2pct(r.ra)}</td><td class="${cls(r.rb)}">${bps2pct(r.rb)}</td></tr>`).join('')}</tbody></table></div><div class="hint">← swipe the table for more columns</div><p class="mut small">Tap W1 or W2 to open that window with the model selected. Raw is recomputed from the positions shown on this site.</p></div>`;
+}
+/* ---------- forward + how ---------- */
+async function renderFwd(){
+  let marks=null;try{marks=await J('marks.json')}catch(e){}
+  $('#main').innerHTML=`<h1>Forward test: decisions posted before the outcome</h1>
+  <p class="mut">The two windows are back-tests. The forward test is the stronger proof: every week the system reads the latest catalysts for 40 semiconductor stocks, posts its trades here with the full reasoning <b>before</b> anyone knows the outcome, and holds each position until its catalyst plays out.</p>
+  <div class="grid g4"><div class="card kpi"><div class="v">Weekly</div><div class="l">new decisions each week</div></div><div class="card kpi"><div class="v">Hold</div><div class="l">until the catalyst resolves</div></div><div class="card kpi"><div class="v">40</div><div class="l">semiconductor stocks first; quantum and cybersecurity next</div></div><div class="card kpi"><div class="v">Public</div><div class="l">every trade timestamped and kept</div></div></div>
+  ${marks&&marks.positions&&marks.positions.length?`<div class="card">Live book loaded: ${marks.positions.length} positions.</div>`:`<div class="callout"><b>Status: not started yet.</b> No live trades have been posted. When the first week is posted, each trade appears here with its ID, time, side, size, entry price and the same reasoning view as the back-test windows.</div>`}`;
+}
+function renderHow(){
+  $('#main').innerHTML=`<h1>How the system decides</h1>
+  <div class="flow"><span>1 · Catalysts</span><em>→</em><span>2 · Forecasts</span><em>→</em><span>3 · Expected return</span><em>→</em><span>4 · Position</span></div>
+  <div class="grid g2">
+   <div class="card" style="margin:0"><h3>1 · Find the catalysts</h3>For each stock: the upcoming events that can move it within ~3 months (earnings numbers, guidance, approvals, deal votes, contract awards), what the market already expects, and how much the stock would move vs its sector on each outcome. This list was written once per stock by Claude Sonnet 5.5 and is the same for every model.</div>
+   <div class="card" style="margin:0"><h3>2 · Forecast each one</h3>An AI model forecasts every catalyst — a probability for yes/no events, a most-likely value and an 80% range for numbers, probabilities for multiple-choice outcomes — and writes down why. This is the only step where models differ, and where our trained models come in.</div>
+   <div class="card" style="margin:0"><h3>3 · Turn forecasts into an expected return</h3>Where the forecast differs from what the market expects, the stock should move. One position-sizing step (Claude Sonnet 5.5, the same for every model) weighs each outcome's move by its probability into bear / base / bull scenarios and one expected return vs the sector.</div>
+   <div class="card" style="margin:0"><h3>4 · Build the book by fixed rules</h3>In each sector: each stock's expected return minus the sector average, scaled so longs and shorts are each 50% of the sector's book, at most 10% in one stock. The portfolio return is the average of the 8 sector books. Each model is run up to 6 times; positions are averaged. No human touches it.</div>
+  </div>
+  <div class="callout"><b>Why idio return?</b> A long/short book can still make money just by leaning toward, say, small or high-momentum stocks. We remove 20 such risk factors; what remains (idio return) can only come from the stock-specific reasoning you can read for every position.</div>
+  <h2>No peeking</h2><div class="card">Every back-test decision used only information available on its start date: searches and data were cut off at that date, and returns count from that day's close (or the last close before it, when it was a holiday). Outcomes were graded afterwards from company filings and press releases (shown as "What actually happened" on each catalyst). Each AI model's general knowledge comes from its own training, which we do not control.</div>
+  <h2>Real reasoning, not summaries</h2><div class="card">Every forecast, reason and write-up on this site is the model's own text from the back-test records, word for word; only internal reference codes were removed. The forecast next to each outcome is marked right or wrong.</div>
+  <h2>The models</h2><div class="card">"Our trained model A–G" and "A+" are the same open model after different training runs and stages. "Open model, untrained" is that model before any of our training. The others are frontier models used as they are. Every model got exactly the same catalyst list and the same text on what the market expected; because one model (Claude Sonnet 5.5) wrote that text, it sometimes includes that writer's own view. Our newest version, which replaces step 3 with a move-size model we trained, is still being tested and is not shown here.</div>`;
+}
 
-fetch('marks.json').then(r=>r.ok?r.json():null).then(M=>{if(!M||!M.curve.length)return;
- const C=M.curve,n=C.length,wd=420,ht=230,pl=40;const ys=C.map(c=>c.book_bps);const lo=Math.min(-50,...ys),hi=Math.max(50,...ys);
- const x=i=>pl+(n>1?i*(wd-pl-8)/(n-1):(wd-pl)/2),y=v=>8+(hi-v)*(ht-32)/(hi-lo);
- let s='<p class="mut">Book return against the equal-weight basket of the 40 stocks since '+esc(M.start)+', before trading costs; updated '+esc(M.updated)+'.</p><svg viewBox="0 0 '+wd+' '+ht+'" role="img" aria-label="live book return">';
- for(let t=Math.ceil(lo/50)*50;t<=hi;t+=50){s+='<line x1="'+pl+'" x2="'+wd+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="var(--line)"/><text x="2" y="'+(y(t)+4)+'" font-size="11" fill="var(--mut)">'+(t>0?'+':'')+t+'</text>'}
- s+=n>1?'<path d="'+C.map((c,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(c.book_bps).toFixed(1)).join('')+'" fill="none" stroke="var(--ours)" stroke-width="3"/>':'<circle cx="'+x(0)+'" cy="'+y(C[0].book_bps)+'" r="4" fill="var(--ours)"/>';
- s+='<text x="'+pl+'" y="'+(ht-6)+'" font-size="11" fill="var(--mut)">'+esc(C[0].date)+'</text><text x="'+wd+'" y="'+(ht-6)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+esc(C[n-1].date)+'</text></svg>';
- const L=C[n-1];s+='<div class="mut"><span style="color:var(--ours)">━ book '+sg(L.book_bps)+' bp</span> (y-axis: bp) · over the same days the S&amp;P 500 '+pc(L.SPY_bps)+', chips ETF '+pc(L.SOXX_bps)+'</div>';
- s+='<h2>Trades</h2>'+M.trades.slice().reverse().map(t=>'<div class="row"><a href="trade.html?id='+esc(t.trade_id)+'" style="flex:1">'+esc(t.week)+' · <b>'+esc(t.ticker)+'</b> '+esc(t.side)+' '+(Math.abs(t.weight)*100).toFixed(1)+'%</a><span>'+(t.ret_vs_basket==null?esc(t.status):((t.ret_vs_basket>=0?'+':'')+(t.ret_vs_basket*100).toFixed(1)+'% vs basket · '+esc(t.status)))+'</span></div>').join('');
- document.getElementById('live').innerHTML=s}).catch(()=>{});
-
-document.getElementById('stamp').textContent='Back-test data as of '+W.w2.end+'. Page built 2026-12-19 22:03Z.';
-</script></body></html>
+/* ---------- boot ---------- */
+(async()=>{try{S.ov=await J('data/overview.json');buildIdx().catch(e=>console.error(e));route()}catch(e){$('#main').innerHTML='<div class="card">Could not load the data. Please reload the page.</div>'}})();
+</script>
+</body>
+</html>
